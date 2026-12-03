@@ -1,0 +1,75 @@
+project:
+  name: "tachyon"
+  random_seed: 42
+
+universe:
+  etfs:
+    - "SPY"
+    - "DIA"
+    - "XLB"
+    - "XLE"
+    - "XLF"
+    - "XLI"
+    - "XLK"
+    - "XLU"
+    - "XLV"
+    - "XLY"
+  # Stretch goal groupings: liquid broad market vs. sector ETFs
+  broad_etfs: ["SPY", "DIA"]
+  sector_etfs: ["XLB", "XLE", "XLF", "XLI", "XLK", "XLU", "XLV", "XLY"]
+
+dates:
+  start_date: "2019-01-01"
+  end_date: "2026-12-31"
+  splits:
+    train_start: "2019-01-01"
+    train_end: "2023-12-31"
+    val_start: "2024-01-01"
+    val_end: "2024-12-31"
+    test_start: "2025-01-01"
+    test_end: "2026-12-31"
+
+paths:
+  raw_dir: "data/raw"
+  interim_dir: "data/interim"
+  processed_dir: "data/processed"
+  models_dir: "models"
+  reports_dir: "reports"
+
+filtering:
+  min_dte_at_t: 5         # Avoid contracts expiring before t+1 snapshot
+  max_dte_at_t: 365
+  min_bid: 0.01           # Filter zero-bid / stale option legs
+  require_positive_ask: true
+  drop_crossed_quotes: true  # Drop rows where bid > ask
+  max_snapshot_gap_days: 7   # Keep consecutive snapshots (weekly/holiday-safe <=7d), drop multi-week jumps
+
+labeling:
+  # Class mapping (kept integer-encoded for sklearn compatibility)
+  classes:
+    fair: 0
+    call_overvalued: 1
+    call_undervalued: 2
+  # Spot-proportional buffer (5 bps) floored at $0.02/share for ETF spread & close-time drift
+  underlying_spread_buffer: 0.02
+  underlying_spread_bps: 0.0005
+  # Multiplier on option bid-ask spread requirement (1.0 = strictly exceed spread)
+  spread_buffer_multiplier: 1.0
+
+evaluation:
+  f_beta: 0.5             # Milestone 3: F0.5 weights precision 2x higher than recall
+  mispriced_labels: [1, 2]
+  threshold_grid_step: 0.02
+  min_threshold: 0.02
+  max_threshold: 0.90
+  min_val_preds_per_class: 15
+
+models:
+  baseline: "logistic_regression"
+  candidates:
+    - "logistic_regression"
+    - "decision_tree"
+    - "hist_gradient_boosting"
+    - "random_forest"
+    # - "lightgbm"
+    # - "xgboost"

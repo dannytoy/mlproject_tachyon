@@ -1,0 +1,36 @@
+# Python / Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Data & Artifacts (manual DoltHub downloads and generated datasets)
+data/raw/*
+!data/raw/.gitkeep
+!data/raw/README.md
+!data/raw/*/.gitkeep
+data/interim/*
+!data/interim/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+models/*
+!models/.gitkeep
+reports/*
+!reports/.gitkeep
+!reports/test_evaluation_summary.json
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

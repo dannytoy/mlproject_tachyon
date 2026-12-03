@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team Tachyon — Predicting ETF Option Mispricings (CSCI 4622)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">Team <span>Tachyon</span> · CSCI 4622</div>
+      <nav class="nav-links">
+        <a href="#primer">Finance Primer</a>
+        <a href="#goal">Project Goal</a>
+        <a href="#data">Data &amp; Fixes</a>
+        <a href="#pipeline">ML Approach</a>
+        <a href="#results">Results</a>
+        <a href="#takeaways">Takeaways</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="eyebrow">CSCI 4622 Machine Learning Project</span>
+      <h1>Predicting Structural ETF Option Mispricings</h1>
+      <p class="subtitle">
+        Can machine learning spot short-term pricing glitches in financial option contracts
+        <strong>one market snapshot ahead of time</strong> — after accounting for real-world trading fees?
+      </p>
+      <div class="meta-line">
+        <strong>Team Tachyon:</strong> Danny Toy, Pranav Konijeti, Larry Shan · Data: DoltHub (2019–2026)
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-value">124.1M → 327.6k</div>
+          <div class="kpi-label">Raw option quotes filtered to clean consecutive pairs</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value">10 ETFs</div>
+          <div class="kpi-label">Broad market (SPY, DIA) &amp; 8 sector funds (XLB–XLY)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value amber">30.0%</div>
+          <div class="kpi-label">Random Forest precision on Call Overvalued alerts (vs. 24.5% persistence)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value green">0.126 vs. 0.092</div>
+          <div class="kpi-label">Nonlinear Random Forest vs. Linear Logistic Regression (Macro F0.5)</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="primer">
+      <h2>1. Plain-English Primer: What Are Options &amp; Put-Call Parity?</h2>
+      <p class="lead">
+        You don't need a finance background to follow this project. Everything comes down to four building blocks:
+      </p>
+
+      <div class="card-grid">
+        <div class="card">
+          <span class="tag">1. ETF</span>
+          <h3>A Basket of Stocks</h3>
+          <p>
+            An <strong>Exchange-Traded Fund (ETF)</strong> trades like a single stock but holds dozens or hundreds
+            of companies — for example, <code>SPY</code> tracks the S&amp;P 500, while <code>XLK</code> tracks tech stocks.
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="tag amber">2. Call &amp; Put Options</span>
+          <h3>Tickets to Buy or Sell Later</h3>
+          <p>
+            A <strong>Call</strong> gives you the right to <em>buy</em> an ETF at a fixed price (the <strong>Strike</strong>)
+            before an <strong>Expiration</strong> date. A <strong>Put</strong> gives you the right to <em>sell</em> at that
+            same Strike. US ETF options are <em>American</em>, meaning they can be used early.
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="tag red">3. Bid-Ask Spread</span>
+          <h3>The Built-In Trading Cost</h3>
+          <p>
+            Markets quote two prices: the <strong>Bid</strong> (highest price buyers offer) and the <strong>Ask</strong>
+            (lowest price sellers accept). The gap between them — the <strong>spread</strong> — is a real-world fee
+            that wipes out tiny theoretical price discrepancies.
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="tag green">4. Put-Call Parity</span>
+          <h3>The Fair Price Corridor</h3>
+          <p>
+            Because a matching Call and Put share the exact same ETF, strike, and expiration, their price difference
+            (<code>Call − Put</code>) must stay inside a tight mathematical corridor once interest rates and upcoming
+            dividends are included.
+          </p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Think of it like two identical grocery bundles:</strong> If Bundle A and Bundle B guarantee the same
+        items at the end of the month, their prices should match within transaction costs. When
+        <code>Call − Put</code> jumps outside its theoretical corridor by <em>more than the bid-ask spread</em>,
+        one side of the market is temporarily out of sync.
+      </div>
+    </section>
+
+    <section id="goal">
+      <h2>2. What the Project Aimed to Do</h2>
+      <p class="lead">
+        Instead of guessing whether stock prices will go up or down, Team Tachyon predicts whether an option pair's
+        pricing relationship will break out of its fair bounds at the <strong>next market snapshot (<code>t → t+1</code>)</strong>.
+      </p>
+
+      <div class="formula-box">
+American Put-Call Parity Corridor:
+  Lower Bound = ETF Price − PV(Upcoming Dividends) − Strike
+  Upper Bound = ETF Price − Strike × exp(−Treasury Rate × Years to Expiration)
+
+Next-Snapshot Target Label (requiring violations to strictly exceed bid-ask costs + 5 bps buffer):
+  0 · Fair             → stays inside bounds (or gap is smaller than trading costs)
+  1 · Call Overvalued  → Call is too expensive relative to the Put (breaks above Upper Bound)
+  2 · Call Undervalued → Call is too cheap relative to the Put (breaks below Lower Bound)
+      </div>
+
+      <p style="color: var(--text-muted);">
+        Our hypotheses follow two classic finance papers: <strong>Kamara &amp; Miller (1995)</strong> showed that
+        apparent violations on American options often disappear once early-exercise value and liquidity costs are
+        modeled properly, and <strong>Bali et al. (2023)</strong> showed that nonlinear machine learning models
+        outperform linear models at capturing option-market patterns.
+      </p>
+    </section>
+
+    <section id="data">
+      <h2>3. The Data &amp; Real-World Traps We Fixed</h2>
+      <p class="lead">
+        We combined three public DoltHub databases spanning <strong>2019–2026</strong>: option chains &amp; volatility
+        history (<code>124.1M</code> raw rows), daily ETF prices/dividends/splits, and U.S. Treasury yield curves.
+      </p>
+
+      <div class="figure-card">
+        <img src="assets/01_dataset_funnel_and_splits.png" alt="Dataset reduction funnel from 124.1M rows to 327.6k transitions and chronological train/validation/test splits" />
+        <div class="figure-caption">
+          <strong>Figure 1:</strong> Left — Streaming filtering via DuckDB narrows 124.1M raw equity option rows down to
+          327,595 clean consecutive <code>(t → t+1)</code> transitions across our 10 ETFs. Right — Strict chronological splits
+          prevent future leakage and highlight a sharp volatility/mispricing shift in 2025–2026 (<code>5.47%</code> vs. <code>0.62%</code> in 2024).
+        </div>
+      </div>
+
+      <div class="card-grid">
+        <div class="card">
+          <h3>Weekend Option Snapshots</h3>
+          <p>
+            Early-2019 option snapshots were timestamped on Saturdays (e.g., <code>2019-02-09</code>), which had no
+            matching stock close. We aligned backward to the latest trading day so ~105 days per ETF weren't silently dropped.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Five 2-for-1 ETF Splits</h3>
+          <p>
+            <code>XLB</code>, <code>XLE</code>, <code>XLK</code>, <code>XLU</code>, and <code>XLY</code> all split 2-for-1 on
+            <code>2025-12-05</code>. We verified quotes were unadjusted and scaled post-split December dividends for contracts spanning the split.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Scale-Invariant Features</h3>
+          <p>
+            <code>SPY</code> rose from ~$270 (2019) to ~$740 (2026). In Iteration 2, we replaced raw dollar prices/strikes
+            with spot-normalized ratios and basis-point (<code>bps</code>) units so tree models generalize across years and splits.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Snapshot Gap Cap (&le; 7 Days)</h3>
+          <p>
+            Illiquid strikes sometimes vanished for 2–8 weeks before reappearing. Capping transitions at &le; 7 calendar
+            days keeps <code>t → t+1</code> consistent while preserving weekly 2019 data and holiday weekends.
+          </p>
+        </div>
+      </div>
+
+      <div class="figure-card">
+        <img src="assets/02_etf_violation_rates.png" alt="Mispricing frequency across the 10 ETFs showing SPY at 9.04%, DIA at 4.95%, and sector ETFs at 0.95% to 4.11%" />
+        <div class="figure-caption">
+          <strong>Figure 2:</strong> Violation rates by ETF after applying the 5 bps close-timing/liquidity buffer.
+          <code>SPY</code> (9.04%) and <code>DIA</code> (4.95%) still exhibit higher apparent violations than sector ETFs like
+          <code>XLB</code> (0.95%) because their options trade until 4:15 PM ET while ETF stock closes are recorded at 4:00 PM ET.
+        </div>
+      </div>
+    </section>
+
+    <section id="pipeline">
+      <h2>4. How the Machine Learning Pipeline Works</h2>
+      <p class="lead">
+        Because over <strong>95%</strong> of contracts are Fair, standard accuracy is misleading (guessing "Fair" every
+        time gets 95%+ accuracy while catching zero mispricings). Following our Milestone 3 updates, we designed the
+        pipeline around precision and strict time ordering:
+      </p>
+
+      <div class="steps-row">
+        <div class="step-box">
+          <div class="step-num">Step 1 · Inputs at t</div>
+          <h3>40 Scale-Free Signals</h3>
+          <p style="color: var(--text-muted); font-size: 0.92rem; margin: 0;">
+            Time to expiration, moneyness, option spreads, Greeks, IV skew, 1d/5d ETF returns, realized volatility,
+            and how close today's pair is to breaking parity (plus 1-snapshot change from <code>t−1</code>).
+          </p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">Step 2 · Train (2019–2023)</div>
+          <h3>4 Model Families</h3>
+          <p style="color: var(--text-muted); font-size: 0.92rem; margin: 0;">
+            Logistic Regression (replacing slow KNN), Decision Tree, HistGradientBoosting, and Random Forest — never
+            peeking at future years.
+          </p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">Step 3 · Tune (2024)</div>
+          <h3>F0.5 Threshold Tuning</h3>
+          <p style="color: var(--text-muted); font-size: 0.92rem; margin: 0;">
+            Searches separate confidence cutoffs <code>(&tau;_over, &tau;_under)</code> maximizing <strong>F0.5</strong>
+            on mispriced classes, weighting <em>precision 2&times; higher than recall</em> to avoid costly false alarms.
+          </p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">Step 4 · Test (2025–2026)</div>
+          <h3>Held-Out Evaluation</h3>
+          <p style="color: var(--text-muted); font-size: 0.92rem; margin: 0;">
+            Evaluates once on 176,205 unseen transitions against a strict <strong>Persistence Baseline</strong>
+            (guessing tomorrow equals today).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="results">
+      <h2>5. Results on Held-Out 2025–2026 Data</h2>
+      <p class="lead">
+        Iteration 2's scale-invariant features and short-term momentum signals lifted Random Forest's mispriced macro
+        <strong>F0.5</strong> from <code>0.094</code> (v1) to <strong><code>0.126</code></strong> (v2) and boosted
+        Overvalued alert precision to <strong><code>30.0%</code></strong>.
+      </p>
+
+      <div class="figure-card">
+        <img src="assets/03_model_comparison_f05.png" alt="Model comparison bar chart on 2025-2026 test set for Macro F0.5, Call Overvalued Precision, and Call Undervalued Precision" />
+        <div class="figure-caption">
+          <strong>Figure 3:</strong> Comparison across all models on the 176,205 held-out 2025–2026 pairs. Random Forest
+          achieves the highest ML Macro F0.5 (<code>0.126</code>) and highest Call Overvalued precision (<code>30.0%</code>,
+          ahead of Persistence's <code>24.5%</code>), though Persistence keeps the overall F0.5 lead (<code>0.163</code>) due to higher recall.
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Mispriced Macro F0.5</th>
+              <th>Overvalued Prec / Rec</th>
+              <th>Undervalued Prec / Rec</th>
+              <th>Tuned Cutoffs (&tau;<sub>over</sub>, &tau;<sub>under</sub>)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Persistence Baseline</strong> (<code>pred = state at t</code>)</td>
+              <td><strong>0.1625</strong></td>
+              <td>24.5% / 23.7%</td>
+              <td>8.4% / 7.3%</td>
+              <td>—</td>
+            </tr>
+            <tr class="highlight">
+              <td><strong>Random Forest</strong> (Iteration 2)</td>
+              <td><strong>0.1260</strong></td>
+              <td><strong>30.0%</strong> / 6.9%</td>
+              <td>7.1% / <strong>7.8%</strong></td>
+              <td>(0.16, 0.02)</td>
+            </tr>
+            <tr>
+              <td>Decision Tree</td>
+              <td>0.0972</td>
+              <td>13.1% / 32.8%</td>
+              <td>4.7% / 3.9%</td>
+              <td>(0.88, 0.86)</td>
+            </tr>
+            <tr>
+              <td>Logistic Regression (M3 Baseline)</td>
+              <td>0.0916</td>
+              <td>19.6% / 9.6%</td>
+              <td>2.4% / 1.3%</td>
+              <td>(0.90, 0.60)</td>
+            </tr>
+            <tr>
+              <td>HistGradientBoosting</td>
+              <td>0.0716</td>
+              <td>22.3% / 4.0%</td>
+              <td><strong>9.5%</strong> / 0.7%</td>
+              <td>(0.32, 0.02)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="figure-card">
+        <img src="assets/04_confusion_matrices.png" alt="Side-by-side confusion matrices for Logistic Regression and Random Forest on 2025-2026 test data" />
+        <div class="figure-caption">
+          <strong>Figure 4:</strong> Confusion matrices comparing the linear baseline (left) vs. Random Forest (right).
+          Random Forest cuts false-positive Call Overvalued alarms on Fair contracts by more than half (<code>867</code> vs.
+          <code>2,147</code>) and catches <code>6×</code> as many true Call Undervalued opportunities (<code>304</code> vs. <code>50</code>).
+        </div>
+      </div>
+
+      <div class="figure-card">
+        <img src="assets/05_feature_importance.png" alt="Top 12 Random Forest feature importances led by current overpricing bps, log ETF volume, and 5-day realized volatility" />
+        <div class="figure-caption">
+          <strong>Figure 5:</strong> Top 12 drivers in Random Forest. Current proximity to the parity bounds (<code>bps</code>
+          and <code>gap / spread</code>), ETF trading volume, 5-day realized volatility, and bid-ask spreads dominate predictions.
+        </div>
+      </div>
+    </section>
+
+    <section id="takeaways">
+      <h2>6. Honest Takeaways &amp; What Comes Next</h2>
+      <div class="card-grid">
+        <div class="card">
+          <span class="tag green">Confirmed</span>
+          <h3>Nonlinear ML Beats Linear ML</h3>
+          <p>
+            Consistent with Bali et al. (2023), Random Forest (<code>0.126</code> Macro F0.5) beat Logistic Regression
+            (<code>0.092</code>) and reached <code>30.0%</code> precision on Call Overvalued predictions — higher than even
+            the persistence rule (<code>24.5%</code>).
+          </p>
+        </div>
+        <div class="card">
+          <span class="tag amber">Open Challenge</span>
+          <h3>Persistence &amp; Regime Shift</h3>
+          <p>
+            The 2024 validation year was unusually calm (<code>0.62%</code> mispriced and <code>0/36</code> undervalued persistence),
+            making threshold tuning conservative when market volatility expanded in 2025–2026 (<code>5.47%</code> mispriced).
+          </p>
+        </div>
+        <div class="card">
+          <span class="tag">Next (Stretch Goals)</span>
+          <h3>Liquidity Tiers &amp; Backtest</h3>
+          <p>
+            The codebase is ready for our final stretch analyses: separating broad ETFs (<code>SPY</code>/<code>DIA</code>) from
+            sector ETFs (<code>XLB</code>–<code>XLY</code>), stress-regime clustering, and spread-adjusted trade profitability checks.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>Team Tachyon · CSCI 4622 Machine Learning</div>
+      <div>Built from verified pipeline outputs in <code>reports/test_evaluation_summary.json</code></div>
+    </footer>
+  </main>
+</body>
+</html>
