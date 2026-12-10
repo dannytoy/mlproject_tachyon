@@ -41,13 +41,22 @@ def build_model_pipeline(
     numeric_cols: list[str],
     categorical_cols: list[str],
     random_seed: int = 42,
+    class_weighting: bool = False,
 ) -> Pipeline:
-    """Instantiate a scikit-learn Pipeline with class-imbalance weighting."""
+    """Instantiate a scikit-learn Pipeline.
+
+    ``class_weighting`` up-weights the rare mispriced classes during training.
+    It is off by default: weighting pushes models to over-predict mispricings
+    (more recall, less precision), which works against the precision-weighted
+    F0.5 objective. Class imbalance is handled by the validation-tuned
+    confidence thresholds instead. Set ``models.class_weighting: true`` in the
+    config to reproduce the original weighted runs.
+    """
     if model_name == "logistic_regression":
         # Milestone 3 replacement for KNN baseline.
         prep = build_preprocessor(numeric_cols, categorical_cols, scale_numeric=True)
         clf = LogisticRegression(
-            class_weight="balanced",
+            class_weight="balanced" if class_weighting else None,
             max_iter=1000,
             random_state=random_seed,
         )
@@ -56,12 +65,12 @@ def build_model_pipeline(
         clf = DecisionTreeClassifier(
             max_depth=10,
             min_samples_leaf=50,
-            class_weight="balanced",
+            class_weight="balanced" if class_weighting else None,
             random_state=random_seed,
         )
     elif model_name == "hist_gradient_boosting":
-        # Moderate class weights prevent the minority probabilities from collapsing
-        # below the validation threshold floor while avoiding balanced-weight distortion.
+        # Weighted mode uses moderate (not balanced) weights so minority probabilities
+        # do not collapse below the threshold floor while avoiding balanced-weight distortion.
         prep = build_preprocessor(numeric_cols, categorical_cols, scale_numeric=False)
         clf = HistGradientBoostingClassifier(
             max_iter=300,
@@ -69,7 +78,7 @@ def build_model_pipeline(
             max_leaf_nodes=31,
             min_samples_leaf=50,
             l2_regularization=1.0,
-            class_weight={0: 1.0, 1: 8.0, 2: 12.0},
+            class_weight={0: 1.0, 1: 8.0, 2: 12.0} if class_weighting else None,
             random_state=random_seed,
         )
     elif model_name == "random_forest":

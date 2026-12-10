@@ -14,6 +14,7 @@ import pandas as pd
 matplotlib.use("Agg")
 
 from tachyon.config import load_config
+from tachyon.io_utils import archive_existing
 from tachyon.models.splits import make_temporal_splits
 
 
@@ -74,8 +75,7 @@ FEATURE_LABELS: dict[str, str] = {
 
 def save_fig(fig: plt.Figure, out_dirs: list[Path], filename: str) -> None:
     for d in out_dirs:
-        d.mkdir(parents=True, exist_ok=True)
-        fig.savefig(d / filename, dpi=180, bbox_inches="tight", facecolor="#ffffff")
+        fig.savefig(archive_existing(d / filename), dpi=180, bbox_inches="tight", facecolor="#ffffff")
     plt.close(fig)
 
 

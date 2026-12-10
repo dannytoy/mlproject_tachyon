@@ -213,3 +213,33 @@ def test_liquidity_tier_analysis(tmp_path: Path) -> None:
     assert rows.loc[("all", "sector_lower_volume"), "violation_rate"] == 1.0
     assert rows.loc[("train", "sector_lower_volume"), "overvalued_rate"] == 0.5
     assert rows.loc[("test", "sector_lower_volume"), "n_pairs"] == 1
+
+
+def test_class_weighting_toggle() -> None:
+    from tachyon.models.baselines import build_model_pipeline
+
+    for name in ("logistic_regression", "decision_tree", "hist_gradient_boosting", "random_forest"):
+        off = build_model_pipeline(name, ["x"], [], class_weighting=False)
+        assert off.named_steps["clf"].class_weight is None, name
+
+    assert build_model_pipeline("decision_tree", ["x"], [], class_weighting=True).named_steps["clf"].class_weight == "balanced"
+    assert build_model_pipeline("hist_gradient_boosting", ["x"], [], class_weighting=True).named_steps[
+        "clf"
+    ].class_weight == {0: 1.0, 1: 8.0, 2: 12.0}
+
+
+def test_archive_existing_never_overwrites(tmp_path: Path) -> None:
+    from tachyon.io_utils import archive_existing
+
+    target = tmp_path / "models" / "decision_tree.joblib"
+    assert archive_existing(target) == target  # nothing there yet: no-op, parent created
+    assert target.parent.is_dir()
+
+    for version in ("v1", "v2", "v3"):
+        archive_existing(target).write_text(version)
+
+    assert target.read_text() == "v3"
+    archived = sorted((target.parent / "archive").iterdir())
+    assert sorted(p.read_text() for p in archived) == ["v1", "v2"]
+    assert all(p.name.startswith("decision_tree.") and p.suffix == ".joblib" for p in archived)
+    assert list(target.parent.glob("*.joblib")) == [target]  # archive is invisible to evaluate's glob

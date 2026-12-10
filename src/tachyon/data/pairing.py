@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from tachyon.config import ProjectConfig
+from tachyon.io_utils import archive_existing
 
 
 # Standard DoltHub `us_treasury` maturity columns mapped to years.
@@ -233,5 +234,5 @@ def build_paired_dataset(cfg: ProjectConfig) -> Path:
     pairs["pv_dividends"] = compute_upcoming_dividend_pv(pairs, dividends, splits=splits)
 
     out_path = cfg.interim_dir / "paired_contracts.parquet"
-    pairs.to_parquet(out_path, index=False)
+    pairs.to_parquet(archive_existing(out_path), index=False)
     return out_path

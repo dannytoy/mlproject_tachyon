@@ -9,6 +9,7 @@ import pandas as pd
 
 from tachyon.config import ProjectConfig
 from tachyon.features.parity import LABEL_CALL_OVERVALUED, LABEL_CALL_UNDERVALUED
+from tachyon.io_utils import archive_existing
 from tachyon.models.splits import make_temporal_splits
 
 
@@ -52,7 +53,7 @@ def run_liquidity_tier_analysis(cfg: ProjectConfig) -> Path:
 
     cfg.reports_dir.mkdir(parents=True, exist_ok=True)
     out_path = cfg.reports_dir / "liquidity_tier_summary.csv"
-    summary.to_csv(out_path, index=False)
+    summary.to_csv(archive_existing(out_path), index=False)
     return out_path
 
 

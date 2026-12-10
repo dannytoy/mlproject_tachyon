@@ -9,6 +9,7 @@ import pandas as pd
 
 from tachyon.config import ProjectConfig
 from tachyon.features.parity import label_parity_violations
+from tachyon.io_utils import archive_existing
 
 
 # Scale-invariant feature columns permitted for model training (strictly snapshot <= t).
@@ -217,5 +218,5 @@ def build_ml_dataset(cfg: ProjectConfig) -> Path:
 
     cfg.processed_dir.mkdir(parents=True, exist_ok=True)
     out_path = cfg.processed_dir / "ml_dataset.parquet"
-    dataset.to_parquet(out_path, index=False)
+    dataset.to_parquet(archive_existing(out_path), index=False)
     return out_path

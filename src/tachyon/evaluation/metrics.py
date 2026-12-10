@@ -18,6 +18,7 @@ from tachyon.features.parity import (
     LABEL_FAIR,
     LABEL_NAMES,
 )
+from tachyon.io_utils import archive_existing
 from tachyon.models.splits import make_temporal_splits
 from tachyon.models.thresholds import compute_mispriced_f_beta
 
@@ -100,5 +101,5 @@ def evaluate_all_models(cfg: ProjectConfig) -> Path:
         summary[model_name] = metrics
 
     out_path = cfg.reports_dir / "test_evaluation_summary.json"
-    out_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    archive_existing(out_path).write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return out_path

@@ -19,6 +19,8 @@ from typing import Iterable
 
 import duckdb
 
+from tachyon.io_utils import archive_existing
+
 from tachyon.config import ProjectConfig
 
 
@@ -108,7 +110,7 @@ def ingest_table(
             f"No files found for '{table_name}'. See data/raw/README.md for expected placement."
         )
 
-    out_parquet.parent.mkdir(parents=True, exist_ok=True)
+    archive_existing(out_parquet)
     scan = _duckdb_scan_expr(files)
 
     con = duckdb.connect()

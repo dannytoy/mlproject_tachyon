@@ -10,6 +10,7 @@ import pandas as pd
 
 from tachyon.config import ProjectConfig
 from tachyon.features.build_features import CATEGORICAL_FEATURE_COLUMNS, NUMERIC_FEATURE_COLUMNS
+from tachyon.io_utils import archive_existing
 from tachyon.models.baselines import build_model_pipeline
 from tachyon.models.splits import make_temporal_splits
 from tachyon.models.thresholds import tune_thresholds
@@ -48,6 +49,7 @@ def train_and_tune_all(cfg: ProjectConfig) -> dict[str, Path]:
             numeric_cols=num_cols,
             categorical_cols=cat_cols,
             random_seed=seed,
+            class_weighting=cfg.raw["models"].get("class_weighting", False),
         )
         pipe.fit(X_train, y_train)
         proba_val = pipe.predict_proba(X_val)
@@ -69,10 +71,10 @@ def train_and_tune_all(cfg: ProjectConfig) -> dict[str, Path]:
             "threshold_rule": rule,
         }
         out_path = cfg.models_dir / f"{model_name}.joblib"
-        joblib.dump(artifact, out_path)
+        joblib.dump(artifact, archive_existing(out_path))
 
         meta_path = cfg.models_dir / f"{model_name}_val_summary.json"
-        meta_path.write_text(
+        archive_existing(meta_path).write_text(
             json.dumps(
                 {
                     "model_name": model_name,
