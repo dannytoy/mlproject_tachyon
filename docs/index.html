@@ -47,13 +47,14 @@
           <strong>Where ML won:</strong> Nonlinear <code>Random Forest</code> achieved <strong>30.0% precision</strong> on
           overvalued-call alerts and <strong>0.1260 Macro F0.5</strong>, beating our linear <code>Logistic Regression</code>
           baseline (<strong>0.0815</strong> F0.5, <strong>23.6%</strong> precision) and catching <strong>9.5&times; more</strong>
-          undervalued calls.
+          undervalued calls (at the cost of more total false alarms overall: 4,661 vs. 2,328).
         </li>
         <li>
           <strong>The honest catch:</strong> A simple <code>Persistence</code> rule ("whatever is mispriced today stays
-          mispriced tomorrow") still scores higher overall Macro F0.5 (<strong>0.1625</strong> vs. <strong>0.1260</strong>)
-          because <code>2024</code> validation thresholds were tuned during an unusually calm year and stayed too conservative
-          when market volatility jumped in <code>2025–2026</code>.
+          mispriced tomorrow") still scores higher overall Macro F0.5 (<strong>0.1625</strong> vs. <strong>0.1260</strong>),
+          likely driven by the sharp base-rate shift from training (<code>2019–2023</code>: <code>0.99%</code> mispriced) to
+          testing (<code>2025–2026</code>: <code>5.47%</code> mispriced) — with a quiet <code>2024</code> validation year
+          (<code>0.62%</code>) as a contributing factor.
         </li>
         <li>
           <strong>Stretch Goal #1 (Broad vs. Sector ETFs):</strong> Contrary to our initial hypothesis, heavily traded broad
@@ -201,7 +202,7 @@ Label at t+1 (requiring excess beyond Call/Put half-spreads + max($0.02, 0.05% �
           <thead>
             <tr>
               <th>Model</th>
-              <th class="num">Weighted Macro F0.5</th>
+              <th class="num">Weighted Macro F0.5*</th>
               <th class="num">Unweighted Macro F0.5</th>
               <th class="num">Overvalued Prec / Rec</th>
               <th class="num">Undervalued Prec / Rec</th>
@@ -210,7 +211,7 @@ Label at t+1 (requiring excess beyond Call/Put half-spreads + max($0.02, 0.05% �
           </thead>
           <tbody>
             <tr>
-              <td><strong>Persistence Baseline</strong> (<code>pred = t</code>)</td>
+              <td><strong>Persistence Baseline</strong> (<code>pred = t</code>)*</td>
               <td class="num">0.1625</td>
               <td class="num"><strong>0.1625</strong></td>
               <td class="num">24.5% / 23.7%</td>
@@ -218,7 +219,7 @@ Label at t+1 (requiring excess beyond Call/Put half-spreads + max($0.02, 0.05% �
               <td class="num">—</td>
             </tr>
             <tr class="best-ml">
-              <td><strong>Random Forest</strong></td>
+              <td><strong>Random Forest</strong>*</td>
               <td class="num">0.1260</td>
               <td class="num"><strong>0.1260</strong></td>
               <td class="num"><strong>30.0%</strong> / 6.9%</td>
@@ -252,6 +253,11 @@ Label at t+1 (requiring excess beyond Call/Put half-spreads + max($0.02, 0.05% �
           </tbody>
         </table>
       </div>
+      <p style="font-size: 0.85rem; color: var(--muted); margin-top: -0.9rem; margin-bottom: 1.4rem;">
+        *In the v2 scale-invariant runs, <strong>Random Forest</strong> and the <strong>Persistence Baseline</strong> ran without
+        class weighting in both columns; only Logistic Regression, Decision Tree, and HistGradientBoosting changed when
+        <code>class_weighting</code> was toggled off.
+      </p>
 
       <div class="note-box" style="margin-bottom: 1.5rem;">
         <h3>Experiment: Turning Off Training-Time Class Weighting (<code>class_weighting: false</code>)</h3>
@@ -285,9 +291,11 @@ Label at t+1 (requiring excess beyond Call/Put half-spreads + max($0.02, 0.05% �
         <img src="assets/04_confusion_matrices.png" alt="Confusion matrices for Logistic Regression and Random Forest" />
         <div class="figcaption">
           <strong>Figure 4.</strong> Test confusion matrices (<code>class_weighting: false</code>). Compared with Logistic
-          Regression (left), Random Forest (right) produces fewer false-positive Call Overvalued alerts on Fair contracts
+          Regression (left), Random Forest (right) triggers fewer false-positive Call Overvalued alerts on Fair contracts
           (<code>867</code> vs. <code>1,000</code>) and catches <strong>9.5&times; more</strong> true Call Undervalued cases
-          (<code>304</code> vs. <code>32</code>).
+          (<code>304</code> vs. <code>32</code>, lifting Undervalued precision from <code>2.3%</code> to <code>7.1%</code>) —
+          but it also raises more Undervalued false alarms (<code>3,794</code> vs. <code>1,328</code>), resulting in roughly
+          twice as many total false alarms on Fair contracts overall (<code>4,661</code> vs. <code>2,328</code>).
         </div>
       </div>
 
@@ -421,10 +429,13 @@ Label at t+1 (requiring excess beyond Call/Put half-spreads + max($0.02, 0.05% �
           persistence), which pulls its overall F0.5 below persistence (<code>0.126</code> vs. <code>0.163</code>).
         </li>
         <li>
-          <span class="verdict-bad">Why recall collapsed out-of-sample (2024 → 2026 regime shift):</span> The 2024 validation
-          set was abnormally quiet (<code>0.62%</code> mispriced, and <strong>0 out of 36</strong> undervalued pairs persisted
-          from <code>t</code> to <code>t+1</code>). Tuning cutoffs on 2024 made models ultra-conservative when 2025–2026
-          mispricings jumped nearly 9&times; to <code>5.47%</code>.
+          <span class="verdict-bad">Why ML still trails Persistence out-of-sample (regime shift):</span> Models were trained on
+          <code>2019–2023</code> (<code>0.99%</code> mispriced; <code>0.28%</code> in sector ETFs) and validated on an
+          abnormally calm <code>2024</code> (<code>0.62%</code> mispriced, <strong>0 out of 36</strong> undervalued persistence)
+          before testing on <code>2025–2026</code> (<code>5.47%</code> mispriced). Because every model's <code>tau_under</code>
+          already hit the <code>0.02</code> grid floor — and lowering cutoffs further on Random Forest still could not match
+          Persistence's precision/recall balance — this gap appears driven by the training-to-test distribution shift, with
+          <code>2024</code> validation tuning as a likely contributing factor rather than the sole cause.
         </li>
         <li>
           <strong>Is this a live trading strategy? No.</strong> Even at <code>30%</code> precision, a <code>70%</code> false-alarm
