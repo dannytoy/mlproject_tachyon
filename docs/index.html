@@ -15,6 +15,7 @@
         <a href="#problem">Goal</a>
         <a href="#data">Data</a>
         <a href="#results">Results</a>
+        <a href="#liquidity">Liquidity</a>
         <a href="#meaning">What It Means</a>
         <a href="https://github.com/dannytoy/mlproject_tachyon" target="_blank" rel="noopener">GitHub</a>
       </nav>
@@ -52,6 +53,12 @@
           mispriced tomorrow") still scores higher overall Macro F0.5 (<strong>0.1625</strong> vs. <strong>0.1260</strong>)
           because <code>2024</code> validation thresholds were tuned during an unusually calm year and stayed too conservative
           when market volatility jumped in <code>2025–2026</code>.
+        </li>
+        <li>
+          <strong>Stretch Goal #1 (Broad vs. Sector ETFs):</strong> Contrary to our initial hypothesis, heavily traded broad
+          ETFs (<code>SPY</code>, <code>DIA</code>) showed <strong>2.5&times; higher</strong> violation rates overall than
+          sector ETFs (<strong>6.60%</strong> vs. <strong>2.64%</strong>) because tighter spreads and 4:15 PM option close-time
+          drift trigger more bound crossings than wide sector spreads.
         </li>
       </ul>
     </div>
@@ -273,8 +280,113 @@ Label at t+1 (requiring excess beyond Call/Put half-spreads + max($0.02, 0.05% �
       </div>
     </section>
 
+    <section id="liquidity">
+      <h2>5. Stretch Goal #1: Broad High-Volume vs. Sector ETFs</h2>
+      <p>
+        Our first stretch goal tested whether put-call parity violations occur more often in less-traded sector ETFs
+        (<code>XLB</code>, <code>XLE</code>, <code>XLF</code>, <code>XLI</code>, <code>XLK</code>, <code>XLU</code>,
+        <code>XLV</code>, <code>XLY</code>) than in heavily traded broad-market ETFs (<code>SPY</code>, <code>DIA</code>),
+        expecting fewer arbitrageurs to leave more mispricings unpoliced in sector options.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Split Window</th>
+              <th>Liquidity Tier</th>
+              <th class="num">Pairs (n)</th>
+              <th class="num">Total Violation Rate</th>
+              <th class="num">Call Overvalued</th>
+              <th class="num">Call Undervalued</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td rowspan="2"><strong>All (2019–2026)</strong></td>
+              <td>Broad High-Volume (<code>SPY, DIA</code>)</td>
+              <td class="num">59,637</td>
+              <td class="num"><strong>6.60%</strong></td>
+              <td class="num">4.63%</td>
+              <td class="num">1.98%</td>
+            </tr>
+            <tr>
+              <td>Sector Lower-Volume (<code>XLB–XLY</code>)</td>
+              <td class="num">267,958</td>
+              <td class="num">2.64%</td>
+              <td class="num">1.47%</td>
+              <td class="num">1.17%</td>
+            </tr>
+            <tr>
+              <td rowspan="2">Train (2019–2023)</td>
+              <td>Broad High-Volume (<code>SPY, DIA</code>)</td>
+              <td class="num">19,795</td>
+              <td class="num">4.21%</td>
+              <td class="num">2.88%</td>
+              <td class="num">1.33%</td>
+            </tr>
+            <tr>
+              <td>Sector Lower-Volume (<code>XLB–XLY</code>)</td>
+              <td class="num">89,453</td>
+              <td class="num">0.28%</td>
+              <td class="num">0.14%</td>
+              <td class="num">0.15%</td>
+            </tr>
+            <tr>
+              <td rowspan="2">Validation (2024)</td>
+              <td>Broad High-Volume (<code>SPY, DIA</code>)</td>
+              <td class="num">7,475</td>
+              <td class="num">3.10%</td>
+              <td class="num">2.86%</td>
+              <td class="num">0.24%</td>
+            </tr>
+            <tr>
+              <td>Sector Lower-Volume (<code>XLB–XLY</code>)</td>
+              <td class="num">33,791</td>
+              <td class="num">0.07%</td>
+              <td class="num">0.01%</td>
+              <td class="num">0.06%</td>
+            </tr>
+            <tr>
+              <td rowspan="2">Test (2025–2026)</td>
+              <td>Broad High-Volume (<code>SPY, DIA</code>)</td>
+              <td class="num">32,188</td>
+              <td class="num"><strong>8.87%</strong></td>
+              <td class="num">6.09%</td>
+              <td class="num">2.79%</td>
+            </tr>
+            <tr>
+              <td>Sector Lower-Volume (<code>XLB–XLY</code>)</td>
+              <td class="num">144,017</td>
+              <td class="num">4.71%</td>
+              <td class="num">2.64%</td>
+              <td class="num">2.07%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="figure">
+        <img src="assets/06_liquidity_tier_comparison.png" alt="Stretch Goal #1 comparison of broad high-volume ETFs vs. sector ETFs across splits" />
+        <div class="figcaption">
+          <strong>Figure 6.</strong> Stretch Goal #1 (<code>scripts/run_pipeline.py analyze</code>). Broad ETFs
+          (<code>SPY</code>, <code>DIA</code>) exhibit higher violation rates in every temporal split. Meanwhile, sector
+          ETF violations jumped from nearly zero in 2019–2024 (<code>0.07%–0.28%</code>) to <code>4.71%</code> in 2025–2026.
+        </div>
+      </div>
+
+      <p>
+        <strong>Why the data flipped our original hypothesis:</strong> Rather than showing free inefficiencies in
+        <code>SPY</code> and <code>DIA</code>, two microstructure effects drive this gap. First, heavy market-maker
+        competition makes <code>SPY</code>/<code>DIA</code> option bid-ask spreads much narrower than sector ETF spreads, so
+        even small post-close drifts (<code>4:00 PM</code> stock close vs. <code>4:15 PM</code> ETF option close) clear the
+        spread hurdle. Second, sector violations were virtually absent during 2024 (only ~22 out of 33,791 transitions)
+        before surging 72&times; to <code>4.71%</code> in 2025–2026 — compounding the out-of-sample shift our models faced.
+      </p>
+    </section>
+
     <section id="meaning">
-      <h2>5. Cutthroat Interpretation: What These Results Actually Mean</h2>
+      <h2>6. Cutthroat Interpretation: What These Results Actually Mean</h2>
       <ul class="clean">
         <li>
           <span class="verdict-good">Nonlinear ML genuinely outperformed linear models:</span> Random Forest beat Logistic
@@ -305,13 +417,13 @@ Label at t+1 (requiring excess beyond Call/Put half-spreads + max($0.02, 0.05% �
       <ul class="clean">
         <li><strong>Synchronized quotes:</strong> Match option snapshots against 4:00 PM ET underlying prices (or intraday snapshots) to strip out the 4:15 PM closing-time artifact in <code>SPY</code> and <code>DIA</code>.</li>
         <li><strong>Rolling-window retraining:</strong> Replace the static 2019–2023 training / 2024 validation split with rolling 12–24 month recalibration so thresholds adapt as volatility changes.</li>
-        <li><strong>Liquidity &amp; stress breakdown:</strong> Run the stretch-goal comparisons contrasting broad vs. sector ETFs, volatility quartiles, and spread-adjusted trade PnL.</li>
+        <li><strong>Remaining stretch goals (stress &amp; profitability):</strong> Evaluate violation clustering across implied-volatility quartiles and run a full spread-adjusted conversion/reversal PnL backtest on flagged signals.</li>
       </ul>
     </section>
 
     <footer>
       <div>Team Tachyon · CSCI 4622 Machine Learning</div>
-      <div>Verified from <code>reports/test_evaluation_summary.json</code></div>
+      <div>Verified from <code>reports/test_evaluation_summary.json</code> &amp; <code>reports/liquidity_tier_summary.csv</code></div>
     </footer>
   </main>
 </body>

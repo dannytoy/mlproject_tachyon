@@ -273,6 +273,98 @@ def plot_feature_importance(cfg, out_dirs: list[Path]) -> None:
     save_fig(fig, out_dirs, "05_feature_importance.png")
 
 
+def plot_liquidity_tier_comparison(cfg, out_dirs: list[Path]) -> None:
+    tier_csv = cfg.reports_dir / "liquidity_tier_summary.csv"
+    if not tier_csv.exists():
+        from tachyon.evaluation.analysis import run_liquidity_tier_analysis
+
+        run_liquidity_tier_analysis(cfg)
+
+    tier_df = pd.read_csv(tier_csv)
+    piv_tot = tier_df.pivot(index="split", columns="etf_tier", values="violation_rate") * 100.0
+    piv_over = tier_df.pivot(index="split", columns="etf_tier", values="overvalued_rate") * 100.0
+    piv_under = tier_df.pivot(index="split", columns="etf_tier", values="undervalued_rate") * 100.0
+
+    split_order = ["train", "val", "test", "all"]
+    split_labels = ["Train\n(2019–2023)", "Validation\n(2024)", "Test\n(2025–2026)", "Overall\n(2019–2026)"]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.0, 4.9))
+
+    # Left: Total violation rate by split & liquidity tier
+    x = np.arange(len(split_order))
+    w = 0.34
+    broad_vals = [float(piv_tot.loc[s, "broad_high_volume"]) for s in split_order]
+    sector_vals = [float(piv_tot.loc[s, "sector_lower_volume"]) for s in split_order]
+
+    b1 = ax1.bar(x - w / 2, broad_vals, width=w, label="Broad High-Volume (SPY, DIA)", color="#1d4ed8")
+    b2 = ax1.bar(x + w / 2, sector_vals, width=w, label="Sector Lower-Volume (XLB–XLY)", color="#d97706")
+
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(split_labels, fontsize=9.5)
+    ax1.set_ylabel("Next-Snapshot Violation Rate (%)")
+    ax1.set_title("Stretch Goal #1: Broad vs. Sector Violation Rates", fontweight="bold", loc="left", pad=24)
+    ax1.set_ylim(0, max(*broad_vals, *sector_vals) * 1.22)
+    ax1.grid(axis="y")
+    ax1.set_axisbelow(True)
+    ax1.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.0, 1.11), ncol=1)
+
+    for bars in (b1, b2):
+        for bar in bars:
+            h = bar.get_height()
+            ax1.text(
+                bar.get_x() + bar.get_width() / 2,
+                h + 0.14,
+                f"{h:.2f}%",
+                ha="center",
+                va="bottom",
+                fontsize=8.8,
+                fontweight="bold",
+                color="#0f172a",
+            )
+
+    # Right: Overvalued vs. Undervalued breakdown in Overall (2019-2026) and Test (2025-2026)
+    cats = ["Overall\nBroad", "Overall\nSector", "Test (25–26)\nBroad", "Test (25–26)\nSector"]
+    over_vals = [
+        float(piv_over.loc["all", "broad_high_volume"]),
+        float(piv_over.loc["all", "sector_lower_volume"]),
+        float(piv_over.loc["test", "broad_high_volume"]),
+        float(piv_over.loc["test", "sector_lower_volume"]),
+    ]
+    under_vals = [
+        float(piv_under.loc["all", "broad_high_volume"]),
+        float(piv_under.loc["all", "sector_lower_volume"]),
+        float(piv_under.loc["test", "broad_high_volume"]),
+        float(piv_under.loc["test", "sector_lower_volume"]),
+    ]
+
+    x2 = np.arange(len(cats))
+    ax2.bar(x2, over_vals, width=0.5, label="Call Overvalued (%)", color="#d97706")
+    ax2.bar(x2, under_vals, bottom=over_vals, width=0.5, label="Call Undervalued (%)", color="#dc2626")
+    ax2.set_xticks(x2)
+    ax2.set_xticklabels(cats, fontsize=9.5)
+    ax2.set_ylabel("Violation Rate (%)")
+    ax2.set_title("Overvalued vs. Undervalued Share by Tier", fontweight="bold", loc="left", pad=24)
+    ax2.set_ylim(0, max(np.array(over_vals) + np.array(under_vals)) * 1.22)
+    ax2.grid(axis="y")
+    ax2.set_axisbelow(True)
+    ax2.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.0, 1.11), ncol=2)
+
+    for i, (ov, un) in enumerate(zip(over_vals, under_vals)):
+        ax2.text(
+            i,
+            ov + un + 0.14,
+            f"{ov + un:.2f}%",
+            ha="center",
+            va="bottom",
+            fontsize=9.0,
+            fontweight="bold",
+            color="#0f172a",
+        )
+
+    fig.tight_layout(pad=2.2)
+    save_fig(fig, out_dirs, "06_liquidity_tier_comparison.png")
+
+
 def main() -> None:
     cfg = load_config()
     df = pd.read_parquet(cfg.processed_dir / "ml_dataset.parquet")
@@ -285,7 +377,8 @@ def main() -> None:
     plot_model_comparison(summary, out_dirs)
     plot_confusion_matrices(summary, out_dirs)
     plot_feature_importance(cfg, out_dirs)
-    print("Generated 5 figures in:", [str(d) for d in out_dirs])
+    plot_liquidity_tier_comparison(cfg, out_dirs)
+    print("Generated 6 figures in:", [str(d) for d in out_dirs])
 
 
 if __name__ == "__main__":
