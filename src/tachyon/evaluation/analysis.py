@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
 from tachyon.config import ProjectConfig
 from tachyon.features.parity import LABEL_CALL_OVERVALUED, LABEL_CALL_UNDERVALUED
+from tachyon.models.splits import make_temporal_splits
 
 
 def summarize_by_liquidity_tier(df: pd.DataFrame, cfg: ProjectConfig) -> pd.DataFrame:
@@ -24,6 +27,33 @@ def summarize_by_liquidity_tier(df: pd.DataFrame, cfg: ProjectConfig) -> pd.Data
             undervalued_rate=("target", lambda s: float(np.mean(s == LABEL_CALL_UNDERVALUED))),
         )
     )
+
+
+def run_liquidity_tier_analysis(cfg: ProjectConfig) -> Path:
+    """Stretch Goal #1: Broad vs. sector ETF violation rates for each temporal split.
+
+    Writes ``reports/liquidity_tier_summary.csv`` with one row per (split, tier),
+    where split is train / val / test (same leakage-safe windows as modeling) or all.
+    """
+    df = pd.read_parquet(cfg.processed_dir / "ml_dataset.parquet")
+    splits = make_temporal_splits(df, cfg)
+
+    parts = [
+        ("all", df),
+        ("train", splits.train),
+        ("val", splits.val),
+        ("test", splits.test),
+    ]
+    summary = pd.concat(
+        [summarize_by_liquidity_tier(part, cfg).assign(split=name) for name, part in parts if len(part)],
+        ignore_index=True,
+    )
+    summary = summary[["split", "etf_tier", "n_pairs", "violation_rate", "overvalued_rate", "undervalued_rate"]]
+
+    cfg.reports_dir.mkdir(parents=True, exist_ok=True)
+    out_path = cfg.reports_dir / "liquidity_tier_summary.csv"
+    summary.to_csv(out_path, index=False)
+    return out_path
 
 
 def summarize_by_volatility_regime(df: pd.DataFrame) -> pd.DataFrame:

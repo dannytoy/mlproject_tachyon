@@ -7,6 +7,7 @@ import argparse
 from tachyon.config import load_config
 from tachyon.data.ingest import run_ingestion
 from tachyon.data.pairing import build_paired_dataset
+from tachyon.evaluation.analysis import run_liquidity_tier_analysis
 from tachyon.evaluation.metrics import evaluate_all_models
 from tachyon.features.build_features import build_ml_dataset
 from tachyon.models.train import train_and_tune_all
@@ -16,7 +17,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Tachyon ETF Option Mispricing Pipeline")
     parser.add_argument(
         "stage",
-        choices=["ingest", "pair", "features", "train", "evaluate", "all"],
+        choices=["ingest", "pair", "features", "train", "evaluate", "analyze", "all"],
         help="Pipeline stage to execute.",
     )
     parser.add_argument(
@@ -46,6 +47,10 @@ def main() -> None:
     if args.stage in ("evaluate", "all"):
         report_path = evaluate_all_models(cfg)
         print("Test evaluation summary:", report_path)
+
+    if args.stage in ("analyze", "all"):
+        tier_path = run_liquidity_tier_analysis(cfg)
+        print("Broad vs. sector ETF summary:", tier_path)
 
 
 if __name__ == "__main__":

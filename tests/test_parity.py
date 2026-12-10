@@ -172,3 +172,44 @@ def test_bps_buffer_and_max_gap_days() -> None:
     aligned = align_next_snapshot_targets(snap, max_gap_days=7)
     assert len(aligned) == 1
     assert aligned["target"].iloc[0] == 1
+
+
+def test_liquidity_tier_analysis(tmp_path: Path) -> None:
+    from tachyon.evaluation.analysis import run_liquidity_tier_analysis
+
+    cfg = ProjectConfig(
+        raw={
+            "universe": {"broad_etfs": ["SPY", "DIA"], "sector_etfs": ["XLE"]},
+            "dates": {
+                "splits": {
+                    "train_start": "2019-01-01",
+                    "train_end": "2023-12-31",
+                    "val_start": "2024-01-01",
+                    "val_end": "2024-12-31",
+                    "test_start": "2025-01-01",
+                    "test_end": "2026-12-31",
+                }
+            },
+            "paths": {"processed_dir": "processed", "reports_dir": "reports"},
+        },
+        root_dir=tmp_path,
+    )
+    (tmp_path / "processed").mkdir()
+    pd.DataFrame(
+        {
+            "act_symbol": ["SPY", "DIA", "XLE", "XLE", "SPY", "XLE"],
+            "date": ["2023-03-01", "2023-03-01", "2023-03-01", "2023-03-01", "2025-03-03", "2025-03-03"],
+            "target_date": ["2023-03-02", "2023-03-02", "2023-03-02", "2023-03-02", "2025-03-04", "2025-03-04"],
+            "target": [0, 0, 1, 2, 0, 1],
+        }
+    ).to_parquet(tmp_path / "processed" / "ml_dataset.parquet", index=False)
+
+    out = pd.read_csv(run_liquidity_tier_analysis(cfg))
+    rows = out.set_index(["split", "etf_tier"])
+
+    assert set(out["split"]) == {"all", "train", "test"}  # empty val split is skipped
+    assert rows.loc[("all", "broad_high_volume"), "n_pairs"] == 3
+    assert rows.loc[("all", "broad_high_volume"), "violation_rate"] == 0.0
+    assert rows.loc[("all", "sector_lower_volume"), "violation_rate"] == 1.0
+    assert rows.loc[("train", "sector_lower_volume"), "overvalued_rate"] == 0.5
+    assert rows.loc[("test", "sector_lower_volume"), "n_pairs"] == 1
