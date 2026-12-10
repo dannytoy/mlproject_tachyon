@@ -243,3 +243,49 @@ def test_archive_existing_never_overwrites(tmp_path: Path) -> None:
     assert sorted(p.read_text() for p in archived) == ["v1", "v2"]
     assert all(p.name.startswith("decision_tree.") and p.suffix == ".joblib" for p in archived)
     assert list(target.parent.glob("*.joblib")) == [target]  # archive is invisible to evaluate's glob
+
+
+def _tiny_proba_val(seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
+    """Unweighted-model-like validation set: rare-class probabilities all far below 0.02."""
+    rng = np.random.default_rng(seed)
+    y = np.zeros(4000, dtype=int)
+    y[:120] = 1
+    y[120:200] = 2
+    p_over = np.where(y == 1, rng.uniform(0.008, 0.012, len(y)), rng.uniform(0.0, 0.009, len(y)))
+    p_under = np.where(y == 2, rng.uniform(0.004, 0.006, len(y)), rng.uniform(0.0, 0.0045, len(y)))
+    return y, np.column_stack([1.0 - p_over - p_under, p_over, p_under])
+
+
+def test_quantile_search_reaches_below_fixed_floor() -> None:
+    y, proba = _tiny_proba_val()
+
+    fixed = tune_thresholds(y, proba, beta=0.5, step=0.02, min_threshold=0.02, search="fixed")
+    quant = tune_thresholds(y, proba, beta=0.5, search="quantile", min_preds_per_class=20)
+
+    fixed_score = compute_mispriced_f_beta(y, fixed.predict(proba), beta=0.5)
+    quant_score = compute_mispriced_f_beta(y, quant.predict(proba), beta=0.5)
+    assert fixed_score == 0.0  # 0.02 floor is above every probability: nothing is ever flagged
+    assert quant.tau_over < 0.02 and quant.tau_under < 0.02
+    assert quant_score > 0.6
+    assert quant.val_f_beta == quant_score
+
+
+def test_quantile_search_never_worse_than_fixed() -> None:
+    rng = np.random.default_rng(1)
+    for _ in range(5):
+        y = rng.choice([0, 1, 2], 3000, p=[0.9, 0.06, 0.04])
+        p_over = rng.beta(1, 8, 3000) + 0.05 * (y == 1)
+        p_under = rng.beta(1, 12, 3000) + 0.05 * (y == 2)
+        proba = np.column_stack([1.0 - p_over - p_under, p_over, p_under])
+        fixed = tune_thresholds(y, proba, step=0.02, search="fixed", min_preds_per_class=20)
+        quant = tune_thresholds(y, proba, step=0.02, search="quantile", min_preds_per_class=20)
+        assert quant.val_f_beta >= fixed.val_f_beta
+
+
+def test_threshold_search_warns_at_edge(capsys) -> None:
+    y, proba = _tiny_proba_val()
+    tune_thresholds(y, proba, beta=0.5, step=0.02, min_threshold=0.02, search="fixed")
+    assert "at the edge of the searched range" in capsys.readouterr().out
+
+    tune_thresholds(y, proba, beta=0.5, search="quantile", min_preds_per_class=20)
+    assert "edge" not in capsys.readouterr().out
