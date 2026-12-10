@@ -46,7 +46,8 @@
         <li>
           <strong>Where ML won:</strong> Nonlinear <code>Random Forest</code> achieved <strong>30.0% precision</strong> on
           overvalued-call alerts and <strong>0.1260 Macro F0.5</strong>, beating our linear <code>Logistic Regression</code>
-          baseline (<strong>0.0916</strong> F0.5, <strong>19.6%</strong> precision) and cutting false alarms by more than half.
+          baseline (<strong>0.0815</strong> F0.5, <strong>23.6%</strong> precision) and catching <strong>9.5&times; more</strong>
+          undervalued calls.
         </li>
         <li>
           <strong>The honest catch:</strong> A simple <code>Persistence</code> rule ("whatever is mispriced today stays
@@ -200,8 +201,8 @@ Label at t+1 (requiring excess beyond Call/Put half-spreads + max($0.02, 0.05% �
           <thead>
             <tr>
               <th>Model</th>
-              <th class="num">v1 Macro F0.5</th>
-              <th class="num">v2 Macro F0.5</th>
+              <th class="num">Weighted Macro F0.5</th>
+              <th class="num">Unweighted Macro F0.5</th>
               <th class="num">Overvalued Prec / Rec</th>
               <th class="num">Undervalued Prec / Rec</th>
               <th class="num">Cutoffs (&tau;<sub>over</sub>, &tau;<sub>under</sub>)</th>
@@ -218,56 +219,75 @@ Label at t+1 (requiring excess beyond Call/Put half-spreads + max($0.02, 0.05% �
             </tr>
             <tr class="best-ml">
               <td><strong>Random Forest</strong></td>
-              <td class="num">0.0938</td>
+              <td class="num">0.1260</td>
               <td class="num"><strong>0.1260</strong></td>
               <td class="num"><strong>30.0%</strong> / 6.9%</td>
-              <td class="num">7.1% / <strong>7.8%</strong></td>
+              <td class="num">7.1% / 7.8%</td>
               <td class="num">(0.16, 0.02)</td>
             </tr>
             <tr>
               <td>Decision Tree</td>
-              <td class="num">0.0688</td>
               <td class="num">0.0972</td>
-              <td class="num">13.1% / 32.8%</td>
-              <td class="num">4.7% / 3.9%</td>
-              <td class="num">(0.88, 0.86)</td>
+              <td class="num"><strong>0.1241</strong></td>
+              <td class="num">17.3% / 11.2%</td>
+              <td class="num">9.4% / <strong>8.6%</strong></td>
+              <td class="num">(0.04, 0.02)</td>
             </tr>
             <tr>
               <td>Logistic Regression (M3 baseline)</td>
-              <td class="num">0.0656</td>
               <td class="num">0.0916</td>
-              <td class="num">19.6% / 9.6%</td>
-              <td class="num">2.4% / 1.3%</td>
-              <td class="num">(0.90, 0.60)</td>
+              <td class="num">0.0815</td>
+              <td class="num">23.6% / 5.8%</td>
+              <td class="num">2.3% / 0.8%</td>
+              <td class="num">(0.12, 0.02)</td>
             </tr>
             <tr>
               <td>HistGradientBoosting</td>
-              <td class="num">0.0721</td>
               <td class="num">0.0716</td>
-              <td class="num">22.3% / 4.0%</td>
-              <td class="num"><strong>9.5%</strong> / 0.7%</td>
-              <td class="num">(0.32, 0.02)</td>
+              <td class="num">0.0788</td>
+              <td class="num">22.3% / 6.5%</td>
+              <td class="num"><strong>11.3%</strong> / 0.2%</td>
+              <td class="num">(0.04, 0.02)</td>
             </tr>
           </tbody>
         </table>
       </div>
 
+      <div class="note-box" style="margin-bottom: 1.5rem;">
+        <h3>Experiment: Turning Off Training-Time Class Weighting (<code>class_weighting: false</code>)</h3>
+        <p>
+          In our initial weighted runs, up-weighting rare mispriced contracts during training pushed models to over-predict
+          violations (boosting recall at the expense of precision, which works against F0.5). We tested turning training-time
+          class weighting off so models learn natural class probabilities and rely solely on 2024 validation thresholds
+          (<code>&tau;_over</code>, <code>&tau;_under</code>) to handle imbalance.
+        </p>
+        <p style="margin-top: 0.55rem;">
+          <strong>What happened:</strong> Tree models improved substantially — <strong>Decision Tree</strong> jumped
+          <strong>+27.7%</strong> (<code>0.0972 → 0.1241</code> Macro F0.5), cut false alarms on Fair contracts by
+          <strong>60%</strong> (<code>14,905 → 5,964</code>), and achieved the highest <code>Call Undervalued</code> F0.5 of
+          any method (<code>0.0923</code>, edging out Persistence's <code>0.0818</code>). <strong>HistGradientBoosting</strong>
+          also rose <strong>+10.1%</strong> (<code>0.0716 → 0.0788</code>). Conversely, linear <strong>Logistic Regression</strong>
+          dropped (<code>0.0916 → 0.0815</code>) as its undervalued recall collapsed to <code>0.8%</code>, while unweighted
+          <strong>Random Forest</strong> remained the strongest ML model overall (<code>0.1260</code>).
+        </p>
+      </div>
+
       <div class="figure">
         <img src="assets/03_model_comparison_f05.png" alt="Model comparison on 2025-2026 test data" />
         <div class="figcaption">
-          <strong>Figure 3.</strong> Held-out 2025–2026 comparison. Random Forest leads all ML models on Macro F0.5
-          (<code>0.126</code>) and achieves the highest Call Overvalued precision of any method (<code>30.0%</code> vs.
-          <code>24.5%</code> for Persistence), while Persistence retains the overall Macro F0.5 lead (<code>0.163</code>)
-          due to higher recall.
+          <strong>Figure 3.</strong> Held-out 2025–2026 comparison under <code>class_weighting: false</code>. Random Forest
+          leads all ML models on Macro F0.5 (<code>0.126</code>) and Call Overvalued precision (<code>30.0%</code>), closely
+          followed by unweighted Decision Tree (<code>0.124</code>), while Persistence retains the overall Macro F0.5 lead (<code>0.163</code>).
         </div>
       </div>
 
       <div class="figure">
         <img src="assets/04_confusion_matrices.png" alt="Confusion matrices for Logistic Regression and Random Forest" />
         <div class="figcaption">
-          <strong>Figure 4.</strong> Test confusion matrices. Compared with Logistic Regression (left), Random Forest (right)
-          cuts false-positive Call Overvalued alerts on Fair contracts by <strong>60%</strong> (<code>867</code> vs.
-          <code>2,147</code>) and identifies <strong>6&times; more</strong> true Call Undervalued cases (<code>304</code> vs. <code>50</code>).
+          <strong>Figure 4.</strong> Test confusion matrices (<code>class_weighting: false</code>). Compared with Logistic
+          Regression (left), Random Forest (right) produces fewer false-positive Call Overvalued alerts on Fair contracts
+          (<code>867</code> vs. <code>1,000</code>) and catches <strong>9.5&times; more</strong> true Call Undervalued cases
+          (<code>304</code> vs. <code>32</code>).
         </div>
       </div>
 
@@ -390,9 +410,9 @@ Label at t+1 (requiring excess beyond Call/Put half-spreads + max($0.02, 0.05% �
       <ul class="clean">
         <li>
           <span class="verdict-good">Nonlinear ML genuinely outperformed linear models:</span> Random Forest beat Logistic
-          Regression by <strong>+37.6%</strong> in Macro F0.5 (<code>0.1260</code> vs. <code>0.0916</code>) and raised Call
-          Overvalued precision from <code>19.6%</code> to <code>30.0%</code>, matching Bali et al.'s (2023) finding that
-          option-market interactions are nonlinear.
+          Regression by <strong>+54.6%</strong> in Macro F0.5 (<code>0.1260</code> vs. <code>0.0815</code>) and raised Call
+          Overvalued precision from <code>23.6%</code> to <code>30.0%</code> (with unweighted Decision Tree close behind
+          at <code>0.1241</code>), matching Bali et al.'s (2023) finding that option-market interactions are nonlinear.
         </li>
         <li>
           <span class="verdict-warn">Precision improved, but ML has not beaten naive persistence overall:</span> When Random
