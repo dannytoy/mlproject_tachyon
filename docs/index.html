@@ -125,8 +125,9 @@ Label at t+1 (requiring excess beyond Call/Put half-spreads + max($0.02, 0.05% �
 
       <p>
         This builds directly on two findings in prior finance literature: <strong>Kamara &amp; Miller (1995)</strong> showed
-        that apparent parity violations in American options often reflect early-exercise value or illiquidity rather than free
-        profit, and <strong>Bali et al. (2023)</strong> showed that nonlinear machine learning outperforms linear models in
+        that put-call parity violations largely shrink once early exercise is removed (by testing European options), and that
+        the violations that remain reflect liquidity risk rather than free profit (which is why we use American bounds and
+        require violations to exceed bid-ask costs), and <strong>Bali et al. (2023)</strong> showed that nonlinear machine learning outperforms linear models in
         option markets.
       </p>
     </section>
@@ -427,15 +428,6 @@ Label at t+1 (requiring excess beyond Call/Put half-spreads + max($0.02, 0.05% �
           Forest flags an overvalued call, it is right more often than the persistence rule (<code>30.0%</code> vs.
           <code>24.5%</code>). However, it only catches <code>6.9%</code> of overvalued cases (vs. <code>23.7%</code> for
           persistence), which pulls its overall F0.5 below persistence (<code>0.126</code> vs. <code>0.163</code>).
-        </li>
-        <li>
-          <span class="verdict-bad">Why ML still trails Persistence out-of-sample (regime shift):</span> Models were trained on
-          <code>2019–2023</code> (<code>0.99%</code> mispriced; <code>0.28%</code> in sector ETFs) and validated on an
-          abnormally calm <code>2024</code> (<code>0.62%</code> mispriced, <strong>0 out of 36</strong> undervalued persistence)
-          before testing on <code>2025–2026</code> (<code>5.47%</code> mispriced). Because every model's <code>tau_under</code>
-          already hit the <code>0.02</code> grid floor — and lowering cutoffs further on Random Forest still could not match
-          Persistence's precision/recall balance — this gap appears driven by the training-to-test distribution shift, with
-          <code>2024</code> validation tuning as a likely contributing factor rather than the sole cause.
         </li>
         <li>
           <strong>Is this a live trading strategy? No.</strong> Even at <code>30%</code> precision, a <code>70%</code> false-alarm
