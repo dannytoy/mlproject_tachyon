@@ -307,6 +307,45 @@ Label at t+1 (requiring excess beyond Call/Put half-spreads + max($0.02, 0.05% �
           multiples of bid-ask spread), ETF volume, 5-day realized volatility, and bid-ask spread width drive predictions.
         </div>
       </div>
+
+      <div class="note-box" style="margin-top: 1.5rem;">
+        <h3>Reproducibility Details</h3>
+        <ul class="clean" style="margin-bottom: 0;">
+          <li>
+            <strong>Data filters:</strong> contracts with <code>5–365</code> days to expiration at <code>t</code>; call and put
+            bids of at least <code>$0.01</code>; positive asks; crossed quotes (bid &gt; ask) dropped; <code>t → t+1</code>
+            transitions at most 7 calendar days apart; transitions that cross a train/validation/test boundary dropped.
+          </li>
+          <li>
+            <strong>Inputs:</strong> 40 numeric features (missing values filled with the training median; standardized for
+            Logistic Regression only) plus the ETF ticker, one-hot encoded.
+          </li>
+          <li>
+            <strong>Models</strong> (scikit-learn, random seed <code>42</code>):
+            Logistic Regression (<code>max_iter=1000</code>);
+            Decision Tree (<code>max_depth=10</code>, <code>min_samples_leaf=50</code>);
+            HistGradientBoosting (<code>300</code> iterations, learning rate <code>0.05</code>, <code>31</code> max leaf nodes,
+            <code>min_samples_leaf=50</code>, L2 regularization <code>1.0</code>);
+            Random Forest (<code>250</code> trees, <code>max_depth=16</code>, <code>min_samples_leaf=20</code>).
+          </li>
+          <li>
+            <strong>Class weights in the weighted run:</strong> <code>balanced</code> for Logistic Regression and Decision Tree;
+            <code>1 / 8 / 12</code> (Fair / Overvalued / Undervalued) for HistGradientBoosting; none for Random Forest.
+            The unweighted run uses no class weights for any model.
+          </li>
+          <li>
+            <strong>Cutoff search:</strong> every combination of <code>&tau;_over</code> and <code>&tau;_under</code> from
+            <code>0.02</code> to <code>0.90</code> in steps of <code>0.02</code> (2,025 pairs), scored on 2024; a combination must
+            produce at least 15 validation predictions per mispriced class (if none does, that minimum is dropped). A pair is
+            predicted Call Overvalued if <code>P(over) ≥ &tau;_over</code> and <code>P(over) ≥ P(under)</code>, Call Undervalued if
+            <code>P(under) ≥ &tau;_under</code> and <code>P(under) &gt; P(over)</code>, and Fair otherwise.
+          </li>
+          <li>
+            <strong>Source:</strong> all settings live in <code>configs/config.yaml</code> and
+            <code>src/tachyon/models/baselines.py</code>; run the full pipeline with <code>scripts/run_pipeline.py all</code>.
+          </li>
+        </ul>
+      </div>
     </section>
 
     <section id="liquidity">
@@ -435,6 +474,50 @@ Label at t+1 (requiring excess beyond Call/Put half-spreads + max($0.02, 0.05% �
           flags trace back to the 4:00 PM vs. 4:15 PM close-time mismatch rather than true executable arbitrage.
         </li>
       </ul>
+
+      <div class="note-box" style="margin: 1.5rem 0;">
+        <h3>Limitations</h3>
+        <ul class="clean" style="margin-bottom: 0;">
+          <li>
+            <strong>Validation and test rankings disagree.</strong> Choosing a model by its 2024 validation score, the standard
+            practice, would have selected Logistic Regression. Random Forest is called the best model on this page because of its
+            2025–2026 test score. The flip between years is consistent with the regime shift described above.
+            <div class="table-wrap" style="margin: 0.7rem 0 0.2rem;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Model</th>
+                    <th class="num">2024 Validation Macro F0.5</th>
+                    <th class="num">2025–2026 Test Macro F0.5</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Logistic Regression</td><td class="num"><code>0.1961</code></td><td class="num"><code>0.0815</code></td></tr>
+                  <tr><td>HistGradientBoosting</td><td class="num"><code>0.1928</code></td><td class="num"><code>0.0788</code></td></tr>
+                  <tr><td>Random Forest</td><td class="num"><code>0.1464</code></td><td class="num"><code>0.1260</code></td></tr>
+                  <tr><td>Decision Tree</td><td class="num"><code>0.1020</code></td><td class="num"><code>0.1241</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </li>
+          <li>
+            <strong>The cutoff search range may have been too narrow.</strong> Cutoffs were searched from <code>0.02</code> to
+            <code>0.90</code>, and every model's <code>&tau;_under</code> landed on the <code>0.02</code> minimum, so the search range
+            may have limited Call Undervalued recall.
+          </li>
+          <li>
+            <strong>The ML results depend on cutoff tuning.</strong> Without tuned cutoffs (predicting each pair's most probable
+            class), the models almost never flag a mispricing: Macro F0.5 falls to <code>0.0013</code> (Random Forest),
+            <code>0.0144</code> (Logistic Regression), <code>0.0267</code> (HistGradientBoosting), and <code>0.0667</code>
+            (Decision Tree).
+          </li>
+          <li>
+            <strong>One test period, no confidence intervals.</strong> Every result comes from a single 2025–2026 window. Small
+            margins, such as Decision Tree's Call Undervalued F0.5 lead over Persistence (<code>0.0923</code> vs.
+            <code>0.0818</code>; 332 vs. 283 correct flags), may not hold in another period.
+          </li>
+        </ul>
+      </div>
 
       <h3>Clear Next Steps If Extended</h3>
       <ul class="clean">
