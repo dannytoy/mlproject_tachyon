@@ -59,27 +59,16 @@ labeling:
 evaluation:
   f_beta: 0.5             # Milestone 3: F0.5 weights precision 2x higher than recall
   mispriced_labels: [1, 2]
-  # Cutoff search on 2024 validation. "fixed": the original min_threshold..max_threshold
-  # grid, whose 0.02 floor every unweighted model's tau_under got stuck on. "quantile":
-  # that grid plus candidates adapted to each model's probabilities (cutoffs flagging
-  # min..max_flag_rate of rows), so it can reach below 0.02.
-  threshold_search: "quantile"
-  min_flag_rate: 0.0005
-  max_flag_rate: 0.25
-  n_threshold_candidates: 60
-  # The fixed grid (searched in both modes)
   threshold_grid_step: 0.02
   min_threshold: 0.02
   max_threshold: 0.90
-  # A cutoff must give at least this many validation predictions per mispriced class
-  # (was 15, too few to choose reliably).
-  min_val_preds_per_class: 100
+  min_val_preds_per_class: 15
 
 models:
   baseline: "logistic_regression"
   # Up-weight rare mispriced classes during training. Off: weighting trades precision
   # for recall, against the F0.5 objective; thresholds handle imbalance instead.
-  # The original Dec 3 results used true (see git history of reports/).
+  # The original results in reports/test_evaluation_summary.json used true.
   class_weighting: false
   candidates:
     - "logistic_regression"

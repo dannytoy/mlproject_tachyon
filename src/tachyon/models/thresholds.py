@@ -72,29 +72,6 @@ def _f_beta_from_counts(tp: int, fp: int, fn: int, beta: float) -> float:
     return float((1.0 + b2) * tp / denom)
 
 
-def candidate_thresholds(
-    p: np.ndarray,
-    min_flag_rate: float = 0.0005,
-    max_flag_rate: float = 0.25,
-    n_candidates: int = 60,
-) -> np.ndarray:
-    """Cutoffs adapted to one class's validation probabilities ``p``.
-
-    Each candidate is the probability above which a given share of rows would be
-    flagged, for shares log-spaced from ``min_flag_rate`` to ``max_flag_rate``.
-    Unlike a fixed 0.02-0.90 grid, this works whatever scale a model's
-    probabilities are on: unweighted models give rare classes tiny
-    probabilities, which a fixed grid's floor cannot reach.
-    """
-    rates = np.geomspace(min_flag_rate, max_flag_rate, n_candidates)
-    taus = np.unique(np.quantile(p, 1.0 - rates))
-    taus = taus[taus > 0.0]  # a zero cutoff would flag rows the model gives no chance
-    if len(taus) == 0:
-        positive = p[p > 0.0]
-        taus = np.array([positive.min()]) if len(positive) else np.array([1.0])
-    return taus
-
-
 def tune_thresholds(
     y_val: np.ndarray,
     proba_val: np.ndarray,
@@ -103,39 +80,15 @@ def tune_thresholds(
     min_threshold: float = 0.02,
     max_threshold: float = 0.90,
     min_preds_per_class: int = 0,
-    search: str = "fixed",
-    min_flag_rate: float = 0.0005,
-    max_flag_rate: float = 0.25,
-    n_candidates: int = 60,
 ) -> ThresholdDecisionRule:
-    """Grid-search ``(tau_over, tau_under)`` maximizing mispriced macro F-beta.
-
-    ``search="fixed"``: the original grid ``min_threshold..max_threshold`` by ``step``.
-    ``search="quantile"``: per-class candidates from :func:`candidate_thresholds`,
-    plus the fixed grid, so it searches a superset of the original cutoffs and can
-    never score worse on validation.
-    Prints a warning when a chosen cutoff lands on the edge of its candidates,
-    which means the best value may lie outside the searched range.
-    """
+    """Grid-search ``(tau_over, tau_under)`` maximizing mispriced macro F-beta."""
     grid = np.round(np.arange(min_threshold, max_threshold + 1e-9, step), 4)
-    if search == "fixed":
-        over_grid, under_grid = grid, grid
-    elif search == "quantile":
-        over_grid = np.union1d(
-            grid, candidate_thresholds(proba_val[:, LABEL_CALL_OVERVALUED], min_flag_rate, max_flag_rate, n_candidates)
-        )
-        under_grid = np.union1d(
-            grid, candidate_thresholds(proba_val[:, LABEL_CALL_UNDERVALUED], min_flag_rate, max_flag_rate, n_candidates)
-        )
-    else:
-        raise ValueError(f"Unknown threshold search '{search}'. Use 'fixed' or 'quantile'.")
-
     best_score = -1.0
     best_over = 0.5
     best_under = 0.5
 
-    for t_over in over_grid:
-        for t_under in under_grid:
+    for t_over in grid:
+        for t_under in grid:
             rule = ThresholdDecisionRule(tau_over=float(t_over), tau_under=float(t_under), val_f_beta=0.0)
             preds = rule.predict(proba_val)
             if min_preds_per_class > 0:
@@ -152,10 +105,6 @@ def tune_thresholds(
 
     if best_score < 0.0 and min_preds_per_class > 0:
         # Fallback without minimum prediction constraint if class predictions are scarce.
-        print(
-            f"WARNING: no cutoffs give >= {min_preds_per_class} validation predictions per class; "
-            "retrying without that minimum."
-        )
         return tune_thresholds(
             y_val=y_val,
             proba_val=proba_val,
@@ -164,15 +113,7 @@ def tune_thresholds(
             min_threshold=min_threshold,
             max_threshold=max_threshold,
             min_preds_per_class=0,
-            search=search,
-            min_flag_rate=min_flag_rate,
-            max_flag_rate=max_flag_rate,
-            n_candidates=n_candidates,
         )
-
-    for name, tau, grid in (("tau_over", best_over, over_grid), ("tau_under", best_under, under_grid)):
-        if len(grid) > 1 and tau in (float(grid[0]), float(grid[-1])):
-            print(f"WARNING: {name}={tau:.4g} is at the edge of the searched range [{grid[0]:.4g}, {grid[-1]:.4g}].")
 
     return ThresholdDecisionRule(
         tau_over=best_over,

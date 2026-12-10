@@ -62,12 +62,7 @@ def train_and_tune_all(cfg: ProjectConfig) -> dict[str, Path]:
             min_threshold=eval_cfg.get("min_threshold", 0.02),
             max_threshold=eval_cfg.get("max_threshold", 0.90),
             min_preds_per_class=eval_cfg.get("min_val_preds_per_class", 0),
-            search=eval_cfg.get("threshold_search", "fixed"),
-            min_flag_rate=eval_cfg.get("min_flag_rate", 0.0005),
-            max_flag_rate=eval_cfg.get("max_flag_rate", 0.25),
-            n_candidates=eval_cfg.get("n_threshold_candidates", 60),
         )
-        val_preds = rule.predict(proba_val)
 
         artifact = {
             "model_name": model_name,
@@ -88,8 +83,6 @@ def train_and_tune_all(cfg: ProjectConfig) -> dict[str, Path]:
                     "tau_over": rule.tau_over,
                     "tau_under": rule.tau_under,
                     "val_mispriced_f_beta": rule.val_f_beta,
-                    "val_n_flagged_over": int((val_preds == 1).sum()),
-                    "val_n_flagged_under": int((val_preds == 2).sum()),
                 },
                 indent=2,
             ),
