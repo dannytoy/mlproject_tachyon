@@ -4,6 +4,8 @@ Team: **Danny Toy, Pranav Konijeti, Larry Shan**
 
 Supervised ML pipeline to predict next-snapshot (`t -> t+1`) **American put-call parity violations** that exceed liquidity costs (bid-ask spreads) across 10 market and sector ETFs (`SPY`, `DIA`, `XLB`, `XLE`, `XLF`, `XLI`, `XLK`, `XLU`, `XLV`, `XLY`) from 2019–2026.
 
+For the full project reference (problem setup, data, methods, results, limitations, and open items), see [PROJECT.md](PROJECT.md).
+
 ## Project Structure
 
 ```text
