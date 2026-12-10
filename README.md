@@ -26,7 +26,7 @@ For the full project reference (problem setup, data, methods, results, limitatio
 ├── src/tachyon/
 │   ├── config.py
 │   ├── data/
-│   │   ├── ingest.py                # DuckDB out-of-core filtering on ~118.9M option rows
+│   │   ├── ingest.py                # DuckDB out-of-core filtering on ~124.1M option rows
 │   │   └── pairing.py               # Call/Put pairing, OHLCV, dividend PV, closest Treasury tenor
 │   ├── features/
 │   │   ├── parity.py                # American parity bounds & spread-adjusted 3-class labels

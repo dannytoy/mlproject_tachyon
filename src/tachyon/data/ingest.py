@@ -7,9 +7,9 @@ Expected raw tables under ``data/raw/``:
 - ``stocks/dividend.*``
 - ``rates/us_treasury.*``
 
-Because ``post-no-preference/options`` contains ~118.9M rows, this module uses
-DuckDB to filter rows to the 10 target ETFs and 2019-2026 date range before
-materializing interim Parquet files.
+Because ``post-no-preference/options`` contains ~124.1M rows (124,120,488 in the
+Dec 2026 export), this module uses DuckDB to filter rows to the 10 target ETFs
+and 2019-2026 date range before materializing interim Parquet files.
 """
 
 from __future__ import annotations

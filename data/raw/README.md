@@ -19,7 +19,7 @@ data/raw/
 
 ## Exact Tables & Recommended Pre-Filter SQL Queries
 
-Because `post-no-preference/options` (`option_chain`) has **~118.9M rows**, downloading the entire table un-filtered is very large. Instead, filter on DoltHub (Web SQL Console -> Export CSV/Parquet, or `dolt clone` + `dolt sql`) using the queries below:
+Because `post-no-preference/options` (`option_chain`) has **~124.1M rows**, downloading the entire table un-filtered is very large. Instead, filter on DoltHub (Web SQL Console -> Export CSV/Parquet, or `dolt clone` + `dolt sql`) using the queries below:
 
 ### 1. `post-no-preference/options`
 Save as `data/raw/options/option_chain.csv` (or `.parquet`):
