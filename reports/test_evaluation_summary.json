@@ -42,13 +42,13 @@
     "report_text": "                  precision    recall  f1-score   support\n\n            Fair       0.96      0.96      0.96    166560\n Call Overvalued       0.24      0.24      0.24      5763\nCall Undervalued       0.08      0.07      0.08      3882\n\n        accuracy                           0.92    176205\n       macro avg       0.43      0.42      0.43    176205\n    weighted avg       0.91      0.92      0.91    176205\n"
   },
   "decision_tree": {
-    "mispriced_macro_f_beta": 0.12414587745230532,
-    "mispriced_micro_f_beta": 0.12644182385879804,
+    "mispriced_macro_f_beta": 0.09553770906893752,
+    "mispriced_micro_f_beta": 0.046250925683675594,
     "per_class": {
       "Fair": {
-        "precision": 0.9506772115931048,
-        "recall": 0.964193083573487,
-        "f0.5": 0.9533499867026328,
+        "precision": 0.949140617969715,
+        "recall": 0.6965778097982709,
+        "f0.5": 0.8849669573282727,
         "support": 166560
       },
       "Call Overvalued": {
@@ -58,43 +58,43 @@
         "support": 5763
       },
       "Call Undervalued": {
-        "precision": 0.094211123723042,
-        "recall": 0.08552292632663576,
-        "f0.5": 0.09233507620424963,
+        "precision": 0.02863800211100711,
+        "recall": 0.3704276146316332,
+        "f0.5": 0.03511873943751404,
         "support": 3882
       }
     },
     "confusion_matrix": [
       [
-        160596,
+        116022,
         2945,
-        3019
+        47593
       ],
       [
-        4942,
+        3933,
         648,
-        173
+        1182
       ],
       [
-        3390,
+        2284,
         160,
-        332
+        1438
       ]
     ],
-    "report_text": "                  precision    recall  f1-score   support\n\n            Fair       0.95      0.96      0.96    166560\n Call Overvalued       0.17      0.11      0.14      5763\nCall Undervalued       0.09      0.09      0.09      3882\n\n        accuracy                           0.92    176205\n       macro avg       0.41      0.39      0.39    176205\n    weighted avg       0.91      0.92      0.91    176205\n",
+    "report_text": "                  precision    recall  f1-score   support\n\n            Fair       0.95      0.70      0.80    166560\n Call Overvalued       0.17      0.11      0.14      5763\nCall Undervalued       0.03      0.37      0.05      3882\n\n        accuracy                           0.67    176205\n       macro avg       0.38      0.39      0.33    176205\n    weighted avg       0.90      0.67      0.77    176205\n",
     "tau_over": 0.04,
-    "tau_under": 0.02,
-    "val_mispriced_f_beta": 0.10200828817341409,
+    "tau_under": 0.0007527286413248024,
+    "val_mispriced_f_beta": 0.10217268614803104,
     "raw_argmax_mispriced_macro_f_beta": 0.06669733210671573
   },
   "hist_gradient_boosting": {
-    "mispriced_macro_f_beta": 0.07876603729680083,
-    "mispriced_micro_f_beta": 0.11491826024009169,
+    "mispriced_macro_f_beta": 0.1039060087418097,
+    "mispriced_micro_f_beta": 0.10606632289439484,
     "per_class": {
       "Fair": {
-        "precision": 0.9473325232702096,
-        "recall": 0.9923330931796349,
-        "f0.5": 0.9560031372621604,
+        "precision": 0.9476638112283019,
+        "recall": 0.9823306916426513,
+        "f0.5": 0.9544000503982865,
         "support": 166560
       },
       "Call Overvalued": {
@@ -104,125 +104,125 @@
         "support": 5763
       },
       "Call Undervalued": {
-        "precision": 0.11320754716981132,
-        "recall": 0.0015455950540958269,
-        "f0.5": 0.0073277967757694185,
+        "precision": 0.06997863247863248,
+        "recall": 0.03374549201442555,
+        "f0.5": 0.05760773966578716,
         "support": 3882
       }
     },
     "confusion_matrix": [
       [
-        165283,
+        163617,
         1231,
-        46
+        1712
       ],
       [
-        5387,
+        5359,
         375,
-        1
+        29
       ],
       [
-        3802,
+        3677,
         74,
-        6
+        131
       ]
     ],
-    "report_text": "                  precision    recall  f1-score   support\n\n            Fair       0.95      0.99      0.97    166560\n Call Overvalued       0.22      0.07      0.10      5763\nCall Undervalued       0.11      0.00      0.00      3882\n\n        accuracy                           0.94    176205\n       macro avg       0.43      0.35      0.36    176205\n    weighted avg       0.91      0.94      0.92    176205\n",
+    "report_text": "                  precision    recall  f1-score   support\n\n            Fair       0.95      0.98      0.96    166560\n Call Overvalued       0.22      0.07      0.10      5763\nCall Undervalued       0.07      0.03      0.05      3882\n\n        accuracy                           0.93    176205\n       macro avg       0.41      0.36      0.37    176205\n    weighted avg       0.90      0.93      0.92    176205\n",
     "tau_over": 0.04,
-    "tau_under": 0.02,
-    "val_mispriced_f_beta": 0.19277845777233782,
+    "tau_under": 0.00040947946289319304,
+    "val_mispriced_f_beta": 0.24034716813174584,
     "raw_argmax_mispriced_macro_f_beta": 0.026664635075422823
   },
   "logistic_regression": {
-    "mispriced_macro_f_beta": 0.08153387490551674,
-    "mispriced_micro_f_beta": 0.08784140546248739,
+    "mispriced_macro_f_beta": 0.08457027454511017,
+    "mispriced_micro_f_beta": 0.0865138883070091,
     "per_class": {
       "Fair": {
-        "precision": 0.9470843329027496,
-        "recall": 0.9860230547550433,
-        "f0.5": 0.9546240839254492,
+        "precision": 0.947251359695104,
+        "recall": 0.9818804034582133,
+        "f0.5": 0.953980372300958,
         "support": 166560
       },
       "Call Overvalued": {
-        "precision": 0.23554301833568406,
-        "recall": 0.05795592573312511,
-        "f0.5": 0.14604285089637078,
+        "precision": 0.2178157413056742,
+        "recall": 0.061946902654867256,
+        "f0.5": 0.1448981248477961,
         "support": 5763
       },
       "Call Undervalued": {
-        "precision": 0.023205221174764323,
-        "recall": 0.00824317362184441,
-        "f0.5": 0.017024898914662693,
+        "precision": 0.029212310902451747,
+        "recall": 0.014425553838227717,
+        "f0.5": 0.024242424242424242,
         "support": 3882
       }
     },
     "confusion_matrix": [
       [
-        164232,
-        1000,
-        1328
+        163542,
+        1194,
+        1824
       ],
       [
-        5410,
-        334,
-        19
+        5369,
+        357,
+        37
       ],
       [
-        3766,
-        84,
-        32
+        3738,
+        88,
+        56
       ]
     ],
-    "report_text": "                  precision    recall  f1-score   support\n\n            Fair       0.95      0.99      0.97    166560\n Call Overvalued       0.24      0.06      0.09      5763\nCall Undervalued       0.02      0.01      0.01      3882\n\n        accuracy                           0.93    176205\n       macro avg       0.40      0.35      0.36    176205\n    weighted avg       0.90      0.93      0.92    176205\n",
-    "tau_over": 0.12,
-    "tau_under": 0.02,
-    "val_mispriced_f_beta": 0.19607843137254902,
+    "report_text": "                  precision    recall  f1-score   support\n\n            Fair       0.95      0.98      0.96    166560\n Call Overvalued       0.22      0.06      0.10      5763\nCall Undervalued       0.03      0.01      0.02      3882\n\n        accuracy                           0.93    176205\n       macro avg       0.40      0.35      0.36    176205\n    weighted avg       0.90      0.93      0.92    176205\n",
+    "tau_over": 0.11091573329816008,
+    "tau_under": 0.008319724509985145,
+    "val_mispriced_f_beta": 0.1692480464997677,
     "raw_argmax_mispriced_macro_f_beta": 0.014423587109666444
   },
   "random_forest": {
-    "mispriced_macro_f_beta": 0.1260074355177664,
-    "mispriced_micro_f_beta": 0.10950846343981728,
+    "mispriced_macro_f_beta": 0.12345025643536936,
+    "mispriced_micro_f_beta": 0.10425865261358781,
     "per_class": {
       "Fair": {
-        "precision": 0.9488530470151091,
-        "recall": 0.9720160902977906,
-        "f0.5": 0.9533969170757446,
+        "precision": 0.9489107395195479,
+        "recall": 0.9675972622478386,
+        "f0.5": 0.9525900794401362,
         "support": 166560
       },
       "Call Overvalued": {
-        "precision": 0.30022744503411675,
-        "recall": 0.06871421134825612,
-        "f0.5": 0.17936407283268413,
+        "precision": 0.29638364779874216,
+        "recall": 0.06541731736942565,
+        "f0.5": 0.17371670813749884,
         "support": 5763
       },
       "Call Undervalued": {
-        "precision": 0.07136150234741784,
-        "recall": 0.0783101494075219,
-        "f0.5": 0.07265079820284867,
+        "precision": 0.06970351462792068,
+        "recall": 0.09144770736733643,
+        "f0.5": 0.07318380473323988,
         "support": 3882
       }
     },
     "confusion_matrix": [
       [
-        161899,
-        867,
-        3794
+        161163,
+        842,
+        4555
       ],
       [
-        5205,
-        396,
-        162
+        5203,
+        377,
+        183
       ],
       [
-        3522,
-        56,
-        304
+        3474,
+        53,
+        355
       ]
     ],
-    "report_text": "                  precision    recall  f1-score   support\n\n            Fair       0.95      0.97      0.96    166560\n Call Overvalued       0.30      0.07      0.11      5763\nCall Undervalued       0.07      0.08      0.07      3882\n\n        accuracy                           0.92    176205\n       macro avg       0.44      0.37      0.38    176205\n    weighted avg       0.91      0.92      0.91    176205\n",
-    "tau_over": 0.16,
-    "tau_under": 0.02,
-    "val_mispriced_f_beta": 0.14638393241961897,
+    "report_text": "                  precision    recall  f1-score   support\n\n            Fair       0.95      0.97      0.96    166560\n Call Overvalued       0.30      0.07      0.11      5763\nCall Undervalued       0.07      0.09      0.08      3882\n\n        accuracy                           0.92    176205\n       macro avg       0.44      0.37      0.38    176205\n    weighted avg       0.91      0.92      0.91    176205\n",
+    "tau_over": 0.16399595127089234,
+    "tau_under": 0.01442118694555602,
+    "val_mispriced_f_beta": 0.16232381379984928,
     "raw_argmax_mispriced_macro_f_beta": 0.0012969047207331834
   }
 }
